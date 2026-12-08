@@ -76,6 +76,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ stage
                 <tr key={p.id}>
                   <td className="max-w-md">
                     <Link href={`/projects/${p.id}`} className="link font-medium">
+                      {p.serial ? <span className="tabular mr-1.5 text-muted">#{p.serial}</span> : null}
                       {p.title || "Untitled project"}
                     </Link>
                     <div className="mt-1 text-xs text-muted">
@@ -90,6 +91,22 @@ export default async function PipelinePage({ params }: { params: Promise<{ stage
                   <td className="text-sm">
                     {sub ? journalLabel(journalById.get(sub.journalId)) : <span className="text-faint">None yet</span>}
                     {sub?.manuscriptId && <div className="text-xs text-muted">{sub.manuscriptId}</div>}
+                    {stage === "needs-decision" && p.targetJournalId && (
+                      <div className="mt-1 text-xs">
+                        <span className="text-muted">Target: </span>
+                        {journalLabel(journalById.get(p.targetJournalId))}
+                      </div>
+                    )}
+                    {stage === "published" &&
+                      (sub?.doi ? (
+                        <a className="link mt-1 block text-xs" href={`https://doi.org/${sub.doi}`} target="_blank" rel="noreferrer">
+                          DOI {sub.doi}
+                        </a>
+                      ) : (
+                        <Link href={`/projects/${p.id}#venues`} className="mt-1 block text-xs text-faint hover:underline">
+                          No DOI yet, add it
+                        </Link>
+                      ))}
                   </td>
                   <td className="text-sm whitespace-nowrap">
                     {ev ? EVENT_LABELS[ev.type] : "Created"}

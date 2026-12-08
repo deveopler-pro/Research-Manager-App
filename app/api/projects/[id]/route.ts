@@ -1,5 +1,5 @@
 import { body, canManage, canSee, fail, json, withUser } from "@/lib/api";
-import { normProject, PROJECT_EDITABLE } from "@/lib/model";
+import { assignSerials, normProject, PROJECT_EDITABLE } from "@/lib/model";
 import { mutate } from "@/lib/store";
 import type { Project } from "@/lib/types";
 
@@ -17,14 +17,22 @@ export const PATCH = withUser<Ctx>(async (req, user, { params }) => {
     const merged: Record<string, unknown> = { ...current };
     for (const key of PROJECT_EDITABLE) {
       if (!(key in b)) continue;
-      if (key === "contributorIds" && !canManage(current, user)) continue;
+      if ((key === "contributorIds" || key === "archived") && !canManage(current, user)) continue;
       merged[key] = b[key];
     }
-    merged.updatedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+    merged.updatedAt = now;
+    if (merged.archived === true && !current.archived) merged.archivedAt = now;
     const next: Project = normProject(merged);
+    if (next.serial && next.serial !== current.serial && items.some((p, k) => k !== i && Number(p.serial) === next.serial))
+      return { error: `Serial no. ${next.serial} is already used by another paper.`, status: 409 };
     next.ownerId = current.ownerId;
     next.createdAt = current.createdAt;
     items[i] = next;
+    if (!next.serial) {
+      assignSerials(items); // cleared serial: give it the next free number
+      return { project: normProject(items[i]) };
+    }
     return { project: next };
   });
   if ("error" in result) return fail(result.error, result.status);

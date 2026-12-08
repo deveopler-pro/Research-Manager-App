@@ -24,6 +24,9 @@ export const DELETE = withUser<Ctx>(async (_req, _user, { params }) => {
   const used = projects.filter((p) => p.submissions.some((s) => s.journalId === id));
   if (used.length)
     return fail(`This journal appears in the history of ${used.length} project(s), so it can't be deleted.`, 409);
+  const targeted = projects.filter((p) => p.targetJournalId === id);
+  if (targeted.length)
+    return fail(`This journal is the target journal of ${targeted.length} project(s). Change their target first.`, 409);
   await mutate("journals", (items) => {
     const i = items.findIndex((j) => j.id === id);
     if (i >= 0) items.splice(i, 1);

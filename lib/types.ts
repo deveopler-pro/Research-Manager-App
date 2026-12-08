@@ -188,6 +188,7 @@ export interface Task {
 
 export interface Project {
   id: string;
+  serial: number; // paper number (1, 2, 3…); 0 until assigned
   title: string;
   abstract: string;
   keywords: string;
@@ -199,6 +200,9 @@ export interface Project {
   fundingStatements: FundingStatement[];
   pool: FundingPool;
   tasks: Task[];
+  targetJournalId: string; // journal you plan to submit to next ("" = none)
+  archived: boolean; // archived papers are left out of every count
+  archivedAt: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -17,7 +17,7 @@ import { STAGE_LABELS } from "@/lib/types";
 const TRACK: Stage[] = ["submitted", "revision", "accepted", "published"];
 
 export default async function Dashboard() {
-  const { projects, authors, journals, me } = await loadData();
+  const { projects, archivedProjects, authors, journals, me } = await loadData();
   const journalById = new Map(journals.map((j) => [j.id, j]));
   const authorById = new Map(authors.map((a) => [a.id, a]));
 
@@ -61,6 +61,15 @@ export default async function Dashboard() {
           <h1 className="text-3xl font-semibold">Dashboard</h1>
           <p className="mt-1 text-muted">
             {projects.length} {projects.length === 1 ? "project" : "projects"} you can see, {me.displayName}.
+            {archivedProjects.length > 0 && (
+              <>
+                {" "}
+                <Link href="/projects?view=archived" className="link">
+                  {archivedProjects.length} archived
+                </Link>{" "}
+                not counted.
+              </>
+            )}
           </p>
         </div>
         <div className="flex gap-2">
@@ -135,12 +144,17 @@ export default async function Dashboard() {
                   <Link key={p.id} href={`/projects/${p.id}`} className="block px-[18px] py-3 hover:bg-line-soft/50">
                     <div className="flex flex-wrap items-center gap-2">
                       <StageBadge stage="needs-decision" reason={reason} />
-                      <span className="font-medium">{p.title || "Untitled project"}</span>
+                      <span className="font-medium">
+                        {p.serial ? <span className="tabular mr-1.5 text-muted">#{p.serial}</span> : null}
+                        {p.title || "Untitled project"}
+                      </span>
                     </div>
                     <p className="mt-1 text-sm text-muted">
                       {reason === "resubmit" && last
-                        ? `${lastEv?.type === "withdrawn" ? "Withdrawn from" : "Rejected by"} ${journalLabel(journalById.get(last.journalId))}${lastEv?.date ? ` on ${fmtDate(lastEv.date)}` : ""}. Choose the next journal.`
-                        : "Decide what's needed to submit: data, a target journal, or a final draft."}
+                        ? `${lastEv?.type === "withdrawn" ? "Withdrawn from" : "Rejected by"} ${journalLabel(journalById.get(last.journalId))}${lastEv?.date ? ` on ${fmtDate(lastEv.date)}` : ""}. ${p.targetJournalId ? `Target: ${journalLabel(journalById.get(p.targetJournalId))}.` : "Choose the next journal."}`
+                        : p.targetJournalId
+                          ? `Target journal: ${journalLabel(journalById.get(p.targetJournalId))}.`
+                          : "Decide what's needed to submit: data, a target journal, or a final draft."}
                     </p>
                   </Link>
                 );

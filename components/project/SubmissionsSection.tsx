@@ -102,6 +102,8 @@ export function SubmissionsSection({ project, save, journals, setJournals }: Sec
                 </div>
               </div>
 
+              {stage === "published" && !s.doi && <QuickDoi onSave={(doi) => updateSub(s.id, { doi })} />}
+
               {(s.doi || s.articleUrl || s.notes) && (
                 <div className="mt-2 space-y-1 text-sm">
                   {s.doi && (
@@ -155,6 +157,7 @@ export function SubmissionsSection({ project, save, journals, setJournals }: Sec
           <NewSubmission
             journals={journals}
             activeLabel={active ? journalLabel(journalById.get(active.journalId)) : ""}
+            defaultJournalId={journalById.has(project.targetJournalId) ? project.targetJournalId : ""}
             onJournalCreated={(j) => setJournals((prev) => [...prev, j])}
             onCancel={() => setAdding(false)}
             onCreate={async (sub) => {
@@ -179,6 +182,48 @@ export function SubmissionsSection({ project, save, journals, setJournals }: Sec
         )}
       </Dialog>
     </section>
+  );
+}
+
+const cleanDoi = (v: string) => v.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+
+/** Shown on a published submission that has no DOI yet. */
+function QuickDoi({ onSave }: { onSave: (doi: string) => Promise<void> }) {
+  const [doi, setDoi] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    const v = cleanDoi(doi);
+    if (!/^10\.\S+\/\S+$/.test(v)) return setError("A DOI starts with 10. and has a slash, e.g. 10.56979/1102/2026/1477");
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(v);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-3 rounded-md bg-paper p-3">
+      <label className="field-label" htmlFor="quick-doi">
+        Published: add the DOI
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <input
+          id="quick-doi"
+          className="input max-w-md"
+          value={doi}
+          onChange={(e) => setDoi(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
+          placeholder="10.1016/j.eswa.2026.123456 or https://doi.org/…"
+        />
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={submit}>
+          {busy ? "Saving…" : "Save DOI"}
+        </button>
+      </div>
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+    </div>
   );
 }
 
@@ -242,17 +287,19 @@ function AddEvent({ suggested, onAdd }: { suggested: EventType; onAdd: (t: Event
 function NewSubmission({
   journals,
   activeLabel,
+  defaultJournalId,
   onJournalCreated,
   onCreate,
   onCancel,
 }: {
   journals: Journal[];
   activeLabel: string;
+  defaultJournalId: string;
   onJournalCreated: (j: Journal) => void;
   onCreate: (s: Submission) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [journalId, setJournalId] = useState("");
+  const [journalId, setJournalId] = useState(defaultJournalId);
   const [newJournal, setNewJournal] = useState(journals.length === 0);
   const [manuscriptId, setManuscriptId] = useState("");
   const [date, setDate] = useState(today());

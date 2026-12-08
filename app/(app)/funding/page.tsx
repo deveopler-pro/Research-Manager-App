@@ -3,7 +3,10 @@ import { loadData } from "@/lib/data";
 import { authorName, money, poolSummary } from "@/lib/derive";
 
 export default async function FundingPage() {
-  const { projects, authors } = await loadData();
+  const data = await loadData();
+  const { authors } = data;
+  // Money is real even for archived papers, so the funding page keeps them.
+  const projects = [...data.projects, ...data.archivedProjects];
   const authorById = new Map(authors.map((a) => [a.id, a]));
   const withMoney = projects
     .map((p) => ({ p, s: poolSummary(p) }))

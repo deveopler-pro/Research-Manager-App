@@ -189,6 +189,7 @@ function normTask(x: Any): Task {
 }
 
 export const PROJECT_EDITABLE = [
+  "serial",
   "title",
   "abstract",
   "keywords",
@@ -199,12 +200,30 @@ export const PROJECT_EDITABLE = [
   "pool",
   "tasks",
   "contributorIds",
+  "targetJournalId",
+  "archived",
 ] as const;
+
+const serialOf = (v: unknown) => {
+  const x = typeof v === "number" ? v : parseInt(String(v ?? "").replace(/[^0-9]/g, ""), 10);
+  return Number.isFinite(x) && x > 0 ? Math.min(Math.floor(x), 999999) : 0;
+};
+
+/** Give every project without a serial number the next free one, oldest first. Changes the array in place. */
+export function assignSerials(items: Any[]): boolean {
+  let max = items.reduce((m, p) => Math.max(m, serialOf(p.serial)), 0);
+  const missing = items
+    .filter((p) => !serialOf(p.serial))
+    .sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")));
+  for (const p of missing) p.serial = ++max;
+  return missing.length > 0;
+}
 
 export function normProject(p: Any): Project {
   const now = new Date().toISOString();
   return {
     id: s(p.id, 40) || newId(),
+    serial: serialOf(p.serial),
     title: s(p.title, 1000),
     abstract: s(p.abstract, 20000),
     keywords: s(p.keywords, 2000),
@@ -216,6 +235,9 @@ export function normProject(p: Any): Project {
     fundingStatements: arr(p.fundingStatements).map(normStatement),
     pool: normPool(p.pool),
     tasks: arr(p.tasks).map(normTask),
+    targetJournalId: s(p.targetJournalId, 40),
+    archived: b(p.archived),
+    archivedAt: b(p.archived) ? s(p.archivedAt, 40) : "",
     createdAt: s(p.createdAt) || now,
     updatedAt: s(p.updatedAt) || now,
   };
