@@ -194,3 +194,18 @@ Change a file on GitHub (open it, click the pencil icon, edit, **Commit changes*
 - Two people saving the *same section of the same project* at the same second: the later save wins. For a small research group this is rare.
 - Every page reads the JSON files from Drive, so pages take about half a second to a second to load.
 - Optional: to run it on your own computer, install Node.js 20+, then run `npm install` and `npm run dev` in the folder. Without Google keys it saves to a local `.data` folder and the setup key is `local`.
+
+---
+
+## Part E (optional): Let Claude update your data
+
+The app has a Claude connector at `/api/mcp/<your secret>`. Once it is added in Claude, you can ask Claude in any chat to add papers, change serial numbers, record submissions and decisions, add tasks, authors and journals, and so on. It cannot delete anything (it can archive papers).
+
+1. In Vercel, open the project, then **Settings → Environment Variables**, and add:
+   - `MCP_SECRET`: a long random string of letters and numbers only (at least 24 characters, 40 or more is better). This works as the connector's password.
+   - `MCP_USERNAME` (optional): the username Claude acts as. If you leave it out, Claude uses the first admin account.
+2. Redeploy (**Deployments**, the three dots on the latest one, **Redeploy**).
+3. Check it: open `https://<your-site>/api/mcp/<MCP_SECRET>` in a browser. "Method not allowed" means it works. "Not found" means the secret in the address doesn't match.
+4. In Claude's settings, open **Connectors**, choose **Add custom connector**, give it a name (e.g. Manuscript Desk) and paste the same address. Leave the OAuth fields empty.
+
+Keep that address private: anyone who has it can change your data. If it leaks, change `MCP_SECRET` in Vercel, redeploy, and update the connector's address in Claude.

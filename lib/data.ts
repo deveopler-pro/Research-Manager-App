@@ -1,20 +1,13 @@
 import "server-only";
 import { visibleProjects } from "./api";
 import { publicUser, requirePageUser } from "./auth";
-import { assignSerials, normAuthor, normJournal, normProject } from "./model";
-import { mutate, readEverything } from "./store";
+import { normAuthor, normJournal, normProject } from "./model";
+import { readEverything } from "./store";
 
 /** Everything a page needs, limited to what the signed-in user may see. */
 export async function loadData() {
   const user = await requirePageUser();
-  let all = await readEverything();
-  // One-time upgrade: papers saved before serial numbers existed get one (oldest = 1).
-  if (all.projects.some((p) => !(Number(p.serial) > 0))) {
-    await mutate("projects", (items) => {
-      assignSerials(items);
-    });
-    all = await readEverything();
-  }
+  const all = await readEverything();
   const visible = visibleProjects(all.projects.map(normProject), user);
   return {
     me: publicUser(user),

@@ -1,7 +1,7 @@
-import { body, canManage, canSee, fail, json, withUser } from "@/lib/api";
-import { assignSerials, normProject, PROJECT_EDITABLE } from "@/lib/model";
+import { body, canManage, fail, json, withUser } from "@/lib/api";
+import { normProject } from "@/lib/model";
+import { ProjectError, updateProject } from "@/lib/projects";
 import { mutate } from "@/lib/store";
-import type { Project } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -9,34 +9,12 @@ type Ctx = { params: Promise<{ id: string }> };
 export const PATCH = withUser<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
   const b = await body(req);
-  const result = await mutate("projects", (items): { error: string; status: number } | { project: Project } => {
-    const i = items.findIndex((p) => p.id === id);
-    if (i < 0) return { error: "Project not found.", status: 404 };
-    const current = normProject(items[i]);
-    if (!canSee(current, user)) return { error: "You do not have access to this project.", status: 403 };
-    const merged: Record<string, unknown> = { ...current };
-    for (const key of PROJECT_EDITABLE) {
-      if (!(key in b)) continue;
-      if ((key === "contributorIds" || key === "archived") && !canManage(current, user)) continue;
-      merged[key] = b[key];
-    }
-    const now = new Date().toISOString();
-    merged.updatedAt = now;
-    if (merged.archived === true && !current.archived) merged.archivedAt = now;
-    const next: Project = normProject(merged);
-    if (next.serial && next.serial !== current.serial && items.some((p, k) => k !== i && Number(p.serial) === next.serial))
-      return { error: `Serial no. ${next.serial} is already used by another paper.`, status: 409 };
-    next.ownerId = current.ownerId;
-    next.createdAt = current.createdAt;
-    items[i] = next;
-    if (!next.serial) {
-      assignSerials(items); // cleared serial: give it the next free number
-      return { project: normProject(items[i]) };
-    }
-    return { project: next };
-  });
-  if ("error" in result) return fail(result.error, result.status);
-  return json(result.project);
+  try {
+    return json(await updateProject(id, b, user));
+  } catch (e) {
+    if (e instanceof ProjectError) return fail(e.message, e.status);
+    throw e;
+  }
 });
 
 export const DELETE = withUser<Ctx>(async (_req, user, { params }) => {

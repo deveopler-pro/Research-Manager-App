@@ -8,7 +8,7 @@ import { ErrorText, Field } from "./ui";
 
 export function NewProjectForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ title: "", abstract: "", keywords: "" });
+  const [form, setForm] = useState({ serial: "", title: "", abstract: "", keywords: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,6 +27,14 @@ export function NewProjectForm() {
 
   return (
     <form onSubmit={submit} className="panel panel-body space-y-4">
+      <Field label="Serial no. (optional)">
+        <input
+          className="input max-w-[12rem]"
+          value={form.serial}
+          onChange={(e) => setForm({ ...form, serial: e.target.value })}
+          placeholder="Leave empty if you don't have one yet"
+        />
+      </Field>
       <Field label="Title">
         <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Working title of the paper" />
       </Field>

@@ -107,14 +107,10 @@ export function ProjectEditor(props: {
             <div className="panel-body space-y-5">
               <EditableField
                 label="Serial no."
-                value={project.serial ? String(project.serial) : ""}
-                placeholder="Assigned automatically"
-                hint="Each paper has its own number. Leave empty to get the next free number."
-                onSave={async (v) => {
-                  const n = v.replace(/^#/, "").trim();
-                  if (n && !/^\d+$/.test(n)) throw new Error("Use a whole number, e.g. 12.");
-                  await save({ serial: n ? parseInt(n, 10) : 0 });
-                }}
+                value={project.serial}
+                placeholder="No serial number yet"
+                hint="Type the paper's number if it has one. Leave empty if it doesn't have one yet."
+                onSave={(v) => save({ serial: v.replace(/^#+/, "").trim() })}
               />
               <EditableField label="Title" value={project.title} placeholder="No title yet" onSave={(v) => save({ title: v })} />
               <EditableField label="Abstract" value={project.abstract} placeholder="No abstract yet" multiline onSave={(v) => save({ abstract: v })} />
