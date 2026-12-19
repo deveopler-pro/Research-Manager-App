@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProjectList } from "@/components/ProjectList";
 import { loadData } from "@/lib/data";
-import { authorName, journalLabel, projectStage } from "@/lib/derive";
+import { authorName, journalDetailsText, journalLabel, projectStage } from "@/lib/derive";
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
@@ -23,6 +23,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         keywords: p.keywords,
         stage: st.stage,
         reason: st.reason,
+        journalCopy: journalDetailsText(st.submission ? journalById.get(st.submission.journalId) : target),
         journal: st.submission
           ? journalLabel(journalById.get(st.submission.journalId))
           : target
@@ -32,9 +33,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         owner: userById.get(p.ownerId)?.displayName ?? "",
         openTasks: p.tasks.filter((t) => t.status === "open").length,
         updatedAt: p.updatedAt,
+        createdAt: p.createdAt,
       };
-    })
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    });
 
   return (
     <div className="space-y-6">

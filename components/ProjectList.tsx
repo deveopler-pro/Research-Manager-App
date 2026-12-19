@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import { PIPELINE_ORDER } from "@/lib/derive";
 import type { Stage } from "@/lib/types";
 import { STAGE_LABELS } from "@/lib/types";
 import { StageBadge } from "./stage";
+import { CopyIconButton } from "./ui";
 
 export interface ProjectRow {
   id: string;
-  serial: number;
+  serial: string;
   archived: boolean;
   canManage: boolean;
   title: string;
@@ -19,30 +20,85 @@ export interface ProjectRow {
   stage: Stage;
   reason?: "new" | "resubmit";
   journal: string;
+  journalCopy: string;
   authors: string[];
   owner: string;
   openTasks: number;
   updatedAt: string;
+  createdAt: string;
 }
 
 type View = Stage | "all" | "archived";
+
+const SORTS = {
+  edited: "Last edited",
+  added: "Newest added",
+  addedOld: "Oldest added",
+  name: "Title (A to Z)",
+  serial: "Serial no.",
+  stage: "Stage",
+} as const;
+type Sort = keyof typeof SORTS;
+const SORT_KEY = "rm_projects_sort";
+
+const byText = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+function sortRows(rows: ProjectRow[], sort: Sort): ProjectRow[] {
+  const out = [...rows];
+  const edited = (a: ProjectRow, b: ProjectRow) => b.updatedAt.localeCompare(a.updatedAt);
+  switch (sort) {
+    case "added":
+      return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    case "addedOld":
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    case "name":
+      return out.sort((a, b) => byText(a.title || "\uffff", b.title || "\uffff") || edited(a, b));
+    case "serial":
+      // Papers without a number go last.
+      return out.sort((a, b) => (!a.serial ? 1 : 0) - (!b.serial ? 1 : 0) || byText(a.serial, b.serial) || edited(a, b));
+    case "stage":
+      return out.sort((a, b) => PIPELINE_ORDER.indexOf(a.stage) - PIPELINE_ORDER.indexOf(b.stage) || edited(a, b));
+    default:
+      return out.sort(edited);
+  }
+}
 
 export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[]; initialView?: View }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [view, setView] = useState<View>(initialView);
+  const [sort, setSort] = useState<Sort>("edited");
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const archivedCount = rows.filter((r) => r.archived).length;
 
+  // Remember the chosen order in this browser.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SORT_KEY);
+      if (saved && saved in SORTS) setSort(saved as Sort);
+    } catch {
+      /* storage not available */
+    }
+  }, []);
+  const changeSort = (s: Sort) => {
+    setSort(s);
+    try {
+      localStorage.setItem(SORT_KEY, s);
+    } catch {
+      /* storage not available */
+    }
+  };
+
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase().replace(/^#/, "");
-    return rows.filter(
+    const matching = rows.filter(
       (r) =>
         (view === "archived" ? r.archived : !r.archived && (view === "all" || r.stage === view)) &&
-        (!t || String(r.serial) === t || [r.title, r.keywords, r.journal, ...r.authors].join(" ").toLowerCase().includes(t))
+        (!t || r.serial.toLowerCase() === t || [r.title, r.keywords, r.journal, ...r.authors].join(" ").toLowerCase().includes(t))
     );
-  }, [rows, q, view]);
+    return sortRows(matching, sort);
+  }, [rows, q, view, sort]);
 
   const setArchived = async (r: ProjectRow, archived: boolean) => {
     setBusyId(r.id);
@@ -76,6 +132,16 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
           ))}
           <option value="archived">Archived ({archivedCount})</option>
         </select>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Sort by
+          <select className="select max-w-[11rem]" value={sort} onChange={(e) => changeSort(e.target.value as Sort)} aria-label="Sort projects">
+            {(Object.keys(SORTS) as Sort[]).map((s) => (
+              <option key={s} value={s}>
+                {SORTS[s]}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="text-sm text-muted">{shown.length} shown</span>
       </div>
       {view === "archived" && (
@@ -103,7 +169,7 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
           <table className="table">
             <thead>
               <tr>
-                <th className="w-12">No.</th>
+                <th className="w-16">No.</th>
                 <th>Title</th>
                 <th>Stage</th>
                 <th>Authors</th>
@@ -114,12 +180,17 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id}>
-                  <td className="tabular text-muted">{r.serial || ""}</td>
+                  <td className="tabular whitespace-nowrap text-muted">{r.serial}</td>
                   <td className="max-w-md">
                     <Link className="link font-medium" href={`/projects/${r.id}`}>
                       {r.title || "Untitled project"}
                     </Link>
-                    {r.journal && <div className="mt-0.5 text-xs text-muted">{r.journal}</div>}
+                    {r.journal && (
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                        {r.journal}
+                        <CopyIconButton text={r.journalCopy} title="Copy journal details" />
+                      </div>
+                    )}
                   </td>
                   <td>
                     <StageBadge stage={r.stage} reason={r.reason} />

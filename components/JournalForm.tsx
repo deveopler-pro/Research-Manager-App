@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { WOS_INDEXES } from "@/lib/derive";
 import { newId } from "@/lib/model";
 import type { Journal } from "@/lib/types";
 import { ErrorText, Field } from "./ui";
@@ -17,6 +18,7 @@ export function blankJournal(seed: Partial<Journal> = {}): Draft {
     issnOnline: "",
     scopusQuartile: "",
     jcrQuartile: "",
+    wosIndex: "",
     impactFactor: "",
     citeScore: "",
     url: "",
@@ -24,6 +26,7 @@ export function blankJournal(seed: Partial<Journal> = {}): Draft {
     submissionUrl: "",
     apcAmount: "",
     apcCurrency: "USD",
+    apcCoverage: "",
     extraCharges: [],
     hasWordTemplate: false,
     hasLatexTemplate: false,
@@ -98,12 +101,22 @@ export function JournalForm({
 
       <fieldset className="space-y-3">
         <legend className="mb-2 font-serif text-base font-semibold">Ranking</legend>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-5">
           <Field label="Scopus quartile">
             <select className="select" value={d.scopusQuartile} onChange={(e) => set("scopusQuartile", e.target.value)}>
               {QUARTILES.map((q) => (
                 <option key={q} value={q}>
                   {q || "Unknown"}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="WoS index">
+            <select className="select" value={d.wosIndex} onChange={(e) => set("wosIndex", e.target.value)}>
+              <option value="">Not in WoS / unknown</option>
+              {WOS_INDEXES.map((x) => (
+                <option key={x} value={x}>
+                  {x}
                 </option>
               ))}
             </select>
@@ -183,6 +196,18 @@ export function JournalForm({
             <input className="input" value={d.apcCurrency} onChange={(e) => set("apcCurrency", e.target.value.toUpperCase())} />
           </Field>
         </div>
+        <Field label="APC coverage">
+          <input
+            className="input"
+            list="apc-coverage-options"
+            value={d.apcCoverage}
+            onChange={(e) => set("apcCoverage", e.target.value)}
+            placeholder="Library name, or Hybrid. Leave empty if we pay."
+          />
+          <datalist id="apc-coverage-options">
+            <option value="Hybrid" />
+          </datalist>
+        </Field>
         {d.extraCharges.map((c, i) => (
           <div key={c.id} className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
             <input

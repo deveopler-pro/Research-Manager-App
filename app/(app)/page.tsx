@@ -1,3 +1,4 @@
+import { JournalCopyButton } from "@/components/JournalCopy";
 import Link from "next/link";
 import { STAGE_COLOR, StageBadge, EventBadge } from "@/components/stage";
 import { loadData } from "@/lib/data";
@@ -245,6 +246,9 @@ export default async function Dashboard() {
                         {p.title || "Untitled project"}
                       </Link>
                       <span className="text-muted"> at {journalLabel(journalById.get(s.journalId))}</span>
+                      <span className="ml-1 inline-flex align-middle">
+                        <JournalCopyButton journal={journalById.get(s.journalId)} />
+                      </span>
                     </td>
                     <td className="tabular text-right whitespace-nowrap text-xs text-muted">
                       {(() => {

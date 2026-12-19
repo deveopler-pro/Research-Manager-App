@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { JournalCopyButton } from "./JournalCopy";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { fmtDays } from "@/lib/derive";
@@ -52,9 +53,12 @@ export function JournalDirectory({ journals, stats }: { journals: Journal[]; sta
                 return (
                   <tr key={j.id}>
                     <td className="max-w-xs">
-                      <Link href={`/journals/${j.id}`} className="link font-medium">
-                        {j.name}
-                      </Link>
+                      <span className="inline-flex items-center gap-1">
+                        <Link href={`/journals/${j.id}`} className="link font-medium">
+                          {j.name}
+                        </Link>
+                        <JournalCopyButton journal={j} />
+                      </span>
                       {(j.alias || j.publisher) && <div className="text-xs text-muted">{[j.alias, j.publisher].filter(Boolean).join(", ")}</div>}
                     </td>
                     <td>{j.scopusQuartile || "—"}</td>

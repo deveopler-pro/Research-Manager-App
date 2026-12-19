@@ -1,3 +1,4 @@
+import { JournalCopyButton } from "@/components/JournalCopy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StageBadge, STAGE_COLOR } from "@/components/stage";
@@ -89,12 +90,22 @@ export default async function PipelinePage({ params }: { params: Promise<{ stage
                     )}
                   </td>
                   <td className="text-sm">
-                    {sub ? journalLabel(journalById.get(sub.journalId)) : <span className="text-faint">None yet</span>}
+                    {sub ? (
+                      <span className="inline-flex items-center gap-1">
+                        {journalLabel(journalById.get(sub.journalId))}
+                        <JournalCopyButton journal={journalById.get(sub.journalId)} />
+                      </span>
+                    ) : (
+                      <span className="text-faint">None yet</span>
+                    )}
                     {sub?.manuscriptId && <div className="text-xs text-muted">{sub.manuscriptId}</div>}
                     {stage === "needs-decision" && p.targetJournalId && (
                       <div className="mt-1 text-xs">
                         <span className="text-muted">Target: </span>
                         {journalLabel(journalById.get(p.targetJournalId))}
+                        <span className="ml-1 inline-flex align-middle">
+                          <JournalCopyButton journal={journalById.get(p.targetJournalId)} />
+                        </span>
                       </div>
                     )}
                     {stage === "published" &&

@@ -84,8 +84,9 @@ export function normJournal(j: Any, existing?: Journal): Journal {
     publisher: s(j.publisher, 200),
     issnPrint: s(j.issnPrint, 20),
     issnOnline: s(j.issnOnline, 20),
-    scopusQuartile: s(j.scopusQuartile, 10),
-    jcrQuartile: s(j.jcrQuartile, 10),
+    scopusQuartile: s(j.scopusQuartile, 20).replace(/^not indexe$/i, "Not indexed"),
+    jcrQuartile: s(j.jcrQuartile, 20).replace(/^not indexe$/i, "Not indexed"),
+    wosIndex: s(j.wosIndex, 20),
     impactFactor: s(j.impactFactor, 20),
     citeScore: s(j.citeScore, 20),
     url: s(j.url, 1000),
@@ -93,6 +94,7 @@ export function normJournal(j: Any, existing?: Journal): Journal {
     submissionUrl: s(j.submissionUrl, 1000),
     apcAmount: s(j.apcAmount, 40),
     apcCurrency: s(j.apcCurrency, 10) || "USD",
+    apcCoverage: s(j.apcCoverage, 300),
     extraCharges: arr(j.extraCharges).map(
       (c): ExtraCharge => ({ id: s(c.id, 40) || newId(), label: s(c.label, 200), amount: s(c.amount, 40) })
     ),
@@ -204,20 +206,18 @@ export const PROJECT_EDITABLE = [
   "archived",
 ] as const;
 
-const serialOf = (v: unknown) => {
-  const x = typeof v === "number" ? v : parseInt(String(v ?? "").replace(/[^0-9]/g, ""), 10);
-  return Number.isFinite(x) && x > 0 ? Math.min(Math.floor(x), 999999) : 0;
+/** Serial numbers are typed by hand and never assigned automatically. "" means no number yet. */
+export const serialOf = (v: unknown) => {
+  const x = s(v, 40).replace(/^#+/, "").trim();
+  return x === "0" ? "" : x; // old records used 0 for "no number"
 };
 
-/** Give every project without a serial number the next free one, oldest first. Changes the array in place. */
-export function assignSerials(items: Any[]): boolean {
-  let max = items.reduce((m, p) => Math.max(m, serialOf(p.serial)), 0);
-  const missing = items
-    .filter((p) => !serialOf(p.serial))
-    .sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")));
-  for (const p of missing) p.serial = ++max;
-  return missing.length > 0;
-}
+/** Same serial, ignoring case and leading zeros ("007" = "7"). */
+export const sameSerial = (a: unknown, b: unknown) => {
+  const x = serialOf(a).toLowerCase().replace(/^0+(?=\d)/, "");
+  const y = serialOf(b).toLowerCase().replace(/^0+(?=\d)/, "");
+  return x !== "" && x === y;
+};
 
 export function normProject(p: Any): Project {
   const now = new Date().toISOString();

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import type { Journal } from "@/lib/types";
+import { JournalCopyDetailsButton } from "./JournalCopy";
 import { JournalForm } from "./JournalForm";
 import { CopyIconButton, ErrorText } from "./ui";
 
@@ -56,6 +57,7 @@ export function JournalDetail({ journal: initial, used }: { journal: Journal; us
           <p className="mt-1 text-muted">{[j.alias, j.publisher].filter(Boolean).join(", ")}</p>
         </div>
         <div className="flex gap-2">
+          <JournalCopyDetailsButton journal={j} />
           {j.submissionUrl && (
             <a className="btn btn-sm btn-primary" href={j.submissionUrl} target="_blank" rel="noreferrer">
               Open submission system
@@ -91,6 +93,7 @@ export function JournalDetail({ journal: initial, used }: { journal: Journal; us
           </div>
           <dl className="panel-body divide-y divide-line-soft">
             <Item label="Scopus quartile" value={j.scopusQuartile} />
+            <Item label="WoS index" value={j.wosIndex} />
             <Item label="JCR quartile" value={j.jcrQuartile} />
             <Item label="Impact factor" value={j.impactFactor} />
             <Item label="CiteScore" value={j.citeScore} />
@@ -108,6 +111,12 @@ export function JournalDetail({ journal: initial, used }: { journal: Journal; us
               <span className="text-muted">APC </span>
               <span className="tabular font-semibold">{j.apcAmount ? `${j.apcCurrency} ${j.apcAmount}` : "Not recorded"}</span>
             </p>
+            {j.apcAmount && (
+              <p>
+                <span className="text-muted">APC coverage </span>
+                <span className="font-semibold">{j.apcCoverage || "Not covered (we pay)"}</span>
+              </p>
+            )}
             {j.extraCharges.map((c) => (
               <p key={c.id}>
                 <span className="text-muted">{c.label} </span>

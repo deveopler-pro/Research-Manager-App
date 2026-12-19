@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { JournalCopyButton } from "../JournalCopy";
 import { useMemo, useState } from "react";
 import {
   activeSubmission,
@@ -66,9 +67,12 @@ export function SubmissionsSection({ project, save, journals, setJournals }: Sec
             <article key={s.id} className={`rounded-lg border p-4 ${stage === "closed" ? "border-line-soft bg-paper/60" : "border-line"}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <Link href={`/journals/${s.journalId}`} className="font-serif text-lg font-semibold hover:underline">
-                    {journalLabel(j)}
-                  </Link>
+                  <span className="inline-flex items-center gap-1">
+                    <Link href={`/journals/${s.journalId}`} className="font-serif text-lg font-semibold hover:underline">
+                      {journalLabel(j)}
+                    </Link>
+                    <JournalCopyButton journal={j} />
+                  </span>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                     {stage === "closed" ? (
                       <EventBadge type={latestEvent(s)!.type} />

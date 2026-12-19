@@ -32,15 +32,15 @@ export function CopyButton({ text, label = "Copy", className = "" }: { text: str
 }
 
 /** A small icon-only copy button that sits next to a value. */
-export function CopyIconButton({ text }: { text: string }) {
+export function CopyIconButton({ text, title = "Copy" }: { text: string; title?: string }) {
   const [done, setDone] = useState(false);
   if (!text) return null;
   return (
     <button
       type="button"
       className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-faint hover:bg-line-soft hover:text-ink"
-      title={done ? "Copied" : "Copy"}
-      aria-label="Copy"
+      title={done ? "Copied" : title}
+      aria-label={title}
       onClick={async () => {
         await navigator.clipboard.writeText(text).catch(() => undefined);
         setDone(true);

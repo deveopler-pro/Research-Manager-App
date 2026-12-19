@@ -58,6 +58,7 @@ export interface Journal {
   issnOnline: string;
   scopusQuartile: string; // Q1..Q4 or ""
   jcrQuartile: string;
+  wosIndex: string; // Web of Science collection: SCIE, SSCI, AHCI, ESCI, or ""
   impactFactor: string;
   citeScore: string;
   url: string;
@@ -65,6 +66,7 @@ export interface Journal {
   submissionUrl: string;
   apcAmount: string;
   apcCurrency: string;
+  apcCoverage: string; // who covers the APC: a library's name, "Hybrid", or "" if the authors pay
   extraCharges: ExtraCharge[];
   hasWordTemplate: boolean;
   hasLatexTemplate: boolean;
@@ -188,7 +190,7 @@ export interface Task {
 
 export interface Project {
   id: string;
-  serial: number; // paper number (1, 2, 3…); 0 until assigned
+  serial: string; // paper number typed by hand; "" = none yet
   title: string;
   abstract: string;
   keywords: string;

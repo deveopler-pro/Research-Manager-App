@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { JournalCopyButton } from "../JournalCopy";
 import { useState } from "react";
 import { journalLabel } from "@/lib/derive";
 import { JournalForm, blankJournal } from "../JournalForm";
@@ -75,10 +76,13 @@ export function TargetJournalField({ project, save, journals, setJournals }: Sec
           </div>
         </div>
       ) : current ? (
-        <Link href={`/journals/${current.id}`} className="link">
-          {journalLabel(current)}
-          {current.scopusQuartile ? <span className="text-muted">, {current.scopusQuartile}</span> : null}
-        </Link>
+        <span className="inline-flex items-center gap-1">
+          <Link href={`/journals/${current.id}`} className="link">
+            {journalLabel(current)}
+            {current.scopusQuartile ? <span className="text-muted">, {current.scopusQuartile}</span> : null}
+          </Link>
+          <JournalCopyButton journal={current} />
+        </span>
       ) : (
         <p className="text-sm text-faint italic">No target journal yet</p>
       )}

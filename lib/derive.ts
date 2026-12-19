@@ -413,3 +413,27 @@ export function journalLabel(j: Journal | undefined): string {
   if (!j) return "Unknown journal";
   return j.alias ? `${j.name} (${j.alias})` : j.name || "Unnamed journal";
 }
+
+export const WOS_INDEXES = ["SCIE", "SSCI", "AHCI", "ESCI"] as const;
+
+/** The journal summary the copy buttons put on the clipboard. */
+export function journalDetailsText(j: Journal | undefined): string {
+  if (!j) return "";
+  const has = (v: string) => !!v && v.toLowerCase() !== "not indexed";
+  const issn = [j.issnPrint && `${j.issnPrint} (print)`, j.issnOnline && `${j.issnOnline} (online)`].filter(Boolean).join(", ");
+  const scopus = j.scopusQuartile || "Not recorded";
+  const wos = [
+    has(j.wosIndex) ? j.wosIndex : "",
+    has(j.jcrQuartile) ? j.jcrQuartile : "",
+    j.impactFactor && j.impactFactor.toLowerCase() !== "emerging" ? `IF ${j.impactFactor}` : "",
+  ].filter(Boolean);
+  const lines = [
+    `Journal: ${journalLabel(j)}`,
+    `ISSN: ${issn || "Not recorded"}`,
+    `Scopus: ${scopus}`,
+    wos.length ? `WoS: ${wos.join(", ")}` : "",
+    `APC: ${j.apcAmount ? `${j.apcAmount} ${j.apcCurrency}` : "None"}`,
+    j.apcAmount ? `APC coverage: ${j.apcCoverage || "Not covered (we pay)"}` : "",
+  ];
+  return lines.filter(Boolean).join("\n");
+}
