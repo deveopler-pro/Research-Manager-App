@@ -12,6 +12,7 @@ import {
   PIPELINE_ORDER,
   projectStage,
   today,
+  trackingLink,
 } from "@/lib/derive";
 import type { Stage } from "@/lib/types";
 import { EVENT_LABELS, STAGE_LABELS } from "@/lib/types";
@@ -99,6 +100,11 @@ export default async function PipelinePage({ params }: { params: Promise<{ stage
                       <span className="text-faint">None yet</span>
                     )}
                     {sub?.manuscriptId && <div className="text-xs text-muted">{sub.manuscriptId}</div>}
+                    {sub && trackingLink(sub, journalById.get(sub.journalId)) && (
+                      <a className="link text-xs font-medium" href={trackingLink(sub, journalById.get(sub.journalId))} target="_blank" rel="noreferrer">
+                        Track ↗
+                      </a>
+                    )}
                     {stage === "needs-decision" && p.targetJournalId && (
                       <div className="mt-1 text-xs">
                         <span className="text-muted">Target: </span>

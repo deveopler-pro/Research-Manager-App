@@ -14,6 +14,7 @@ import {
   submissionStage,
   submissionStartDate,
   today,
+  trackingLink,
 } from "@/lib/derive";
 import { newId } from "@/lib/model";
 import type { EventType, Journal, Submission } from "@/lib/types";
@@ -89,7 +90,18 @@ export function SubmissionsSection({ project, save, journals, setJournals }: Sec
                     )}
                   </div>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
+                  {trackingLink(s, j) ? (
+                    <a className="btn btn-sm" href={trackingLink(s, j)} target="_blank" rel="noreferrer" title={trackingLink(s, j)}>
+                      Track ↗
+                    </a>
+                  ) : (
+                    stage !== "closed" && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(s)} title="Add the link where you check this submission's status">
+                        + Tracking link
+                      </button>
+                    )
+                  )}
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(s)}>
                     Edit
                   </button>
@@ -306,11 +318,18 @@ function NewSubmission({
   const [journalId, setJournalId] = useState(defaultJournalId);
   const [newJournal, setNewJournal] = useState(journals.length === 0);
   const [manuscriptId, setManuscriptId] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
   const [date, setDate] = useState(today());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const sorted = [...journals].sort((a, b) => a.name.localeCompare(b.name));
   const chosen = journals.find((j) => j.id === journalId);
+  // Start the tracking link from the journal's submission system; it can be changed.
+  const [trackingFor, setTrackingFor] = useState("");
+  if (chosen && trackingFor !== chosen.id) {
+    setTrackingFor(chosen.id);
+    if (!trackingUrl || journals.some((j) => j.submissionUrl === trackingUrl)) setTrackingUrl(chosen.submissionUrl);
+  }
 
   if (newJournal)
     return (
@@ -396,6 +415,9 @@ function NewSubmission({
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </div>
+      <Field label="Tracking link" hint="Where you check this submission's status, e.g. the journal's author dashboard. Filled from the journal's submission link if it has one.">
+        <input className="input" type="url" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value.trim())} placeholder="https://…" />
+      </Field>
       <ErrorText>{error}</ErrorText>
       <div className="flex gap-2">
         <button
@@ -413,6 +435,7 @@ function NewSubmission({
                 manuscriptId,
                 doi: "",
                 articleUrl: "",
+                trackingUrl,
                 notes: "",
                 events: [{ id: newId(), type: "submitted", date, note: "" }],
                 createdAt: new Date().toISOString(),
@@ -449,6 +472,7 @@ function EditSubmission({
     manuscriptId: sub.manuscriptId,
     doi: sub.doi,
     articleUrl: sub.articleUrl,
+    trackingUrl: sub.trackingUrl,
     notes: sub.notes,
   });
   const [busy, setBusy] = useState(false);
@@ -467,6 +491,9 @@ function EditSubmission({
       </Field>
       <Field label="Manuscript ID">
         <input className="input" value={d.manuscriptId} onChange={(e) => setD({ ...d, manuscriptId: e.target.value })} />
+      </Field>
+      <Field label="Tracking link" hint="Where you check this submission's status.">
+        <input className="input" type="url" value={d.trackingUrl} onChange={(e) => setD({ ...d, trackingUrl: e.target.value.trim() })} placeholder="https://…" />
       </Field>
       <Field label="DOI (after publication)">
         <input className="input" value={d.doi} onChange={(e) => setD({ ...d, doi: e.target.value.replace(/^https?:\/\/(dx\.)?doi\.org\//, "") })} placeholder="10.1016/j.eswa.2026.123456" />

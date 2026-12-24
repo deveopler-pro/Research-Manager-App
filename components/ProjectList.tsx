@@ -21,6 +21,7 @@ export interface ProjectRow {
   reason?: "new" | "resubmit";
   journal: string;
   journalCopy: string;
+  trackingUrl: string;
   authors: string[];
   owner: string;
   openTasks: number;
@@ -115,15 +116,15 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
         <input
-          className="input max-w-xs"
+          className="input col-span-2 sm:max-w-xs"
           placeholder="Search no., title, keyword, author, journal"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="Search projects"
         />
-        <select className="select max-w-[14rem]" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Stage">
+        <select className="select sm:max-w-[14rem]" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Stage">
           <option value="all">All stages</option>
           {PIPELINE_ORDER.map((s) => (
             <option key={s} value={s}>
@@ -132,17 +133,14 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
           ))}
           <option value="archived">Archived ({archivedCount})</option>
         </select>
-        <label className="flex items-center gap-2 text-sm text-muted">
-          Sort by
-          <select className="select max-w-[11rem]" value={sort} onChange={(e) => changeSort(e.target.value as Sort)} aria-label="Sort projects">
-            {(Object.keys(SORTS) as Sort[]).map((s) => (
-              <option key={s} value={s}>
-                {SORTS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="text-sm text-muted">{shown.length} shown</span>
+        <select className="select sm:max-w-[13rem]" value={sort} onChange={(e) => changeSort(e.target.value as Sort)} aria-label="Sort projects">
+          {(Object.keys(SORTS) as Sort[]).map((s) => (
+            <option key={s} value={s}>
+              Sort: {SORTS[s]}
+            </option>
+          ))}
+        </select>
+        <span className="col-span-2 text-sm text-muted">{shown.length} shown</span>
       </div>
       {view === "archived" && (
         <p className="text-sm text-muted">Archived papers are not counted on the dashboard, in the pipeline, or in author and journal totals.</p>
@@ -169,34 +167,43 @@ export function ProjectList({ rows, initialView = "all" }: { rows: ProjectRow[];
           <table className="table">
             <thead>
               <tr>
-                <th className="w-16">No.</th>
+                <th className="hidden w-16 sm:table-cell">No.</th>
                 <th>Title</th>
-                <th>Stage</th>
-                <th>Authors</th>
-                <th className="text-right">Tasks</th>
+                <th className="hidden sm:table-cell">Stage</th>
+                <th className="hidden md:table-cell">Authors</th>
+                <th className="hidden text-right sm:table-cell">Tasks</th>
                 <th className="w-20" aria-label="Archive" />
               </tr>
             </thead>
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id}>
-                  <td className="tabular whitespace-nowrap text-muted">{r.serial}</td>
+                  <td className="tabular hidden whitespace-nowrap text-muted sm:table-cell">{r.serial}</td>
                   <td className="max-w-md">
+                    {r.serial && <span className="tabular mr-1 text-xs text-muted sm:hidden">#{r.serial}</span>}
                     <Link className="link font-medium" href={`/projects/${r.id}`}>
                       {r.title || "Untitled project"}
                     </Link>
                     {r.journal && (
-                      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted">
                         {r.journal}
                         <CopyIconButton text={r.journalCopy} title="Copy journal details" />
+                        {r.trackingUrl && (
+                          <a className="link font-medium" href={r.trackingUrl} target="_blank" rel="noreferrer" title={r.trackingUrl}>
+                            Track ↗
+                          </a>
+                        )}
                       </div>
                     )}
+                    <div className="mt-1.5 sm:hidden">
+                      <StageBadge stage={r.stage} reason={r.reason} />
+                    </div>
                   </td>
-                  <td>
+                  <td className="hidden sm:table-cell">
                     <StageBadge stage={r.stage} reason={r.reason} />
                   </td>
-                  <td className="text-sm text-muted">{r.authors.join(", ") || "—"}</td>
-                  <td className="tabular text-right">{r.openTasks || ""}</td>
+                  <td className="hidden text-sm text-muted md:table-cell">{r.authors.join(", ") || "—"}</td>
+                  <td className="tabular hidden text-right sm:table-cell">{r.openTasks || ""}</td>
                   <td className="text-right">
                     {r.canManage && (
                       <button

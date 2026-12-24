@@ -138,6 +138,7 @@ export interface Submission {
   manuscriptId: string;
   doi: string;
   articleUrl: string;
+  trackingUrl: string; // where to check this submission's status (the journal's author dashboard)
   notes: string;
   events: SubmissionEvent[];
   createdAt: string;

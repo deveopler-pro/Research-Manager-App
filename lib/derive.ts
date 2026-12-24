@@ -414,6 +414,11 @@ export function journalLabel(j: Journal | undefined): string {
   return j.alias ? `${j.name} (${j.alias})` : j.name || "Unnamed journal";
 }
 
+/** Link for checking a submission's status: its own tracking link, else the journal's submission system. */
+export function trackingLink(sub: Submission | undefined, journal: Journal | undefined): string {
+  return (sub?.trackingUrl || journal?.submissionUrl || "").trim();
+}
+
 export const WOS_INDEXES = ["SCIE", "SSCI", "AHCI", "ESCI"] as const;
 
 /** The journal summary the copy buttons put on the clipboard. */

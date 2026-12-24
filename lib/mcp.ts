@@ -10,6 +10,7 @@ import {
   sortedSubmissions,
   submissionStage,
   today,
+  trackingLink,
 } from "./derive";
 import { newId, normAuthor, normJournal, normProject, sameSerial } from "./model";
 import { createProject, ProjectError, updateProject } from "./projects";
@@ -133,6 +134,7 @@ function projectRow(p: Project, c: Ctx) {
     title: p.title,
     stage: STAGE_LABELS[st.stage],
     journal: j ? journalLabel(j) : "",
+    trackingUrl: st.submission ? trackingLink(st.submission, j) : "",
     targetJournal: target ? journalLabel(target) : "",
     authors: p.authors.map((a) => authorName(c.authors.find((x) => x.id === a.authorId))),
     openTasks: p.tasks.filter((t) => t.status === "open").length,
@@ -176,6 +178,8 @@ function projectFull(p: Project, c: Ctx) {
       manuscriptId: s.manuscriptId,
       doi: s.doi,
       articleUrl: s.articleUrl,
+      trackingUrl: s.trackingUrl,
+      trackingLink: trackingLink(s, journalById.get(s.journalId)),
       notes: s.notes,
       events: s.events.map((e) => ({ eventId: e.id, type: e.type, label: EVENT_LABELS[e.type], date: e.date, note: e.note })),
     })),
@@ -351,8 +355,12 @@ const TOOLS: Tool[] = [
   },
   {
     name: "add_submission",
-    description: "Record that a paper was submitted to a journal (adds a journal-history entry with a Submitted event). The journal must already be in the directory (create_journal first if not).",
-    inputSchema: obj({ project: PROJECT_REF, journal: str, date: DATE, manuscript_id: str, note: str }, ["project", "journal"]),
+    description:
+      "Record that a paper was submitted to a journal (adds a journal-history entry with a Submitted event). The journal must already be in the directory (create_journal first if not). tracking_url defaults to the journal's submission link.",
+    inputSchema: obj(
+      { project: PROJECT_REF, journal: str, date: DATE, manuscript_id: str, tracking_url: { type: "string", description: "Where the authors check this submission's status." }, note: str },
+      ["project", "journal"]
+    ),
     async run(a, user) {
       const c = await context(user);
       const p = findProject(c.projects, a.project);
@@ -363,6 +371,7 @@ const TOOLS: Tool[] = [
         manuscriptId: String(a.manuscript_id ?? ""),
         doi: "",
         articleUrl: "",
+        trackingUrl: String(a.tracking_url ?? "").trim() || j.submissionUrl,
         notes: "",
         events: [{ id: newId(), type: "submitted", date: a.date || today(), note: String(a.note ?? "") }],
         createdAt: new Date().toISOString(),
@@ -399,8 +408,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: "update_submission",
-    description: "Change a journal-history entry: manuscript id, DOI, article link or notes. Send only what changes. If submission is left out, the active (or newest) one is used.",
-    inputSchema: obj({ project: PROJECT_REF, submission: str, manuscript_id: str, doi: str, article_url: str, notes: str }, ["project"]),
+    description:
+      "Change a journal-history entry: manuscript id, tracking link (where its status is checked), DOI, article link or notes. Send only what changes. If submission is left out, the active (or newest) one is used.",
+    inputSchema: obj({ project: PROJECT_REF, submission: str, manuscript_id: str, tracking_url: str, doi: str, article_url: str, notes: str }, ["project"]),
     async run(a, user) {
       const c = await context(user);
       const p = findProject(c.projects, a.project);
@@ -409,6 +419,7 @@ const TOOLS: Tool[] = [
       if ("manuscript_id" in a) change.manuscriptId = a.manuscript_id;
       if ("doi" in a) change.doi = String(a.doi ?? "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
       if ("article_url" in a) change.articleUrl = a.article_url;
+      if ("tracking_url" in a) change.trackingUrl = String(a.tracking_url ?? "").trim();
       if ("notes" in a) change.notes = a.notes;
       const submissions = p.submissions.map((s) => (s.id === sub.id ? { ...s, ...change } : s));
       const next = await updateProject(p.id, { submissions }, user);

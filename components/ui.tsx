@@ -178,11 +178,22 @@ export function EditableField({
   );
 }
 
-export function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+export function Field({
+  label,
+  hint,
+  children,
+  className = "",
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <label className={`block ${className}`}>
       <span className="field-label">{label}</span>
       {children}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );
 }

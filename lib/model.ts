@@ -123,6 +123,7 @@ function normSubmission(x: Any): Submission {
     manuscriptId: s(x.manuscriptId, 100),
     doi: s(x.doi, 200),
     articleUrl: s(x.articleUrl, 1000),
+    trackingUrl: s(x.trackingUrl, 1000),
     notes: s(x.notes),
     events: arr(x.events).map(normEvent),
     createdAt: s(x.createdAt) || new Date().toISOString(),

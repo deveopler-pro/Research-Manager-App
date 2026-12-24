@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProjectList } from "@/components/ProjectList";
 import { loadData } from "@/lib/data";
-import { authorName, journalDetailsText, journalLabel, projectStage } from "@/lib/derive";
+import { authorName, journalDetailsText, journalLabel, projectStage, trackingLink } from "@/lib/derive";
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
@@ -23,6 +23,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         keywords: p.keywords,
         stage: st.stage,
         reason: st.reason,
+        trackingUrl: st.submission && st.stage !== "published" ? trackingLink(st.submission, journalById.get(st.submission.journalId)) : "",
         journalCopy: journalDetailsText(st.submission ? journalById.get(st.submission.journalId) : target),
         journal: st.submission
           ? journalLabel(journalById.get(st.submission.journalId))
